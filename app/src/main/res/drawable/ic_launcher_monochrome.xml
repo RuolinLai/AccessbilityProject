@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-color hanger for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.1463"
+        android:scaleY="0.1463"
+        android:translateX="16.54"
+        android:translateY="16.54">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.45"
+            android:pathData="M255.5,222 L402.5,320 Q441,345.5 399,345.5 L112,345.5 Q70,345.5 108.5,320 Z" />
+        <path
+            android:pathData="M255.5,222 L402.5,320 Q441,345.5 399,345.5 L112,345.5 Q70,345.5 108.5,320 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M255.5,222 V193.5 A31.5,31.5 0 0 1 318,193.5 C318,206 308,213 296,213"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
