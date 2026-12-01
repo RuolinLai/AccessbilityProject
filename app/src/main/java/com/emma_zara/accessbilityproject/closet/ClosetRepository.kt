@@ -35,6 +35,24 @@ class ClosetRepository(context: Context) {
 
     private val prefs = context.getSharedPreferences("closet", Context.MODE_PRIVATE)
 
+    init {
+        // The first time the app starts, put in some sample clothes to try things out with
+        if (!prefs.getBoolean("samplesAdded", false)) {
+            Samples.addTo(this, context.applicationContext)
+            prefs.edit().putBoolean("samplesAdded", true).apply()
+        }
+    }
+
+    /** True while any of the sample clothes are still in the closet. */
+    val hasSamples: Boolean by derivedStateOf { allItems.any { it.sample } }
+
+    /** Removes all the sample clothes (and their photos). The user's own clothes stay. */
+    fun removeSamples() {
+        allItems.filter { it.sample }.forEach { photoFor(it).delete() }
+        allItems = allItems.filter { !it.sample }
+        save()
+    }
+
     /** Which categories the user wants suggestions from (matches and outfits). Saved on the phone. */
     var suggestFrom: Set<Category> by mutableStateOf(loadSuggestFrom())
         private set
@@ -159,13 +177,14 @@ class ClosetRepository(context: Context) {
         link: String? = null,
         occasions: Set<Occasion> = emptySet(),
         warmth: Warmth? = null,
+        sample: Boolean = false,
     ): ClothingItem {
         val id = UUID.randomUUID().toString()
         val fileName = "$id.jpg"
         FileOutputStream(File(photoDir, fileName)).use { photo.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         val item = ClothingItem(
             id, name, category, color, fileName, System.currentTimeMillis(), pattern, typeName, patternName, wished,
-            extraColors, link, occasions, warmth,
+            extraColors, link, occasions, warmth, sample,
         )
         allItems = allItems + item
         save()
@@ -204,7 +223,8 @@ class ClosetRepository(context: Context) {
                     .put("extraColors", JSONArray(item.extraColors.map { it.hex }))
                     .put("link", item.link ?: JSONObject.NULL)
                     .put("occasions", JSONArray(item.occasions.map { it.name }))
-                    .put("warmth", item.warmth?.name ?: JSONObject.NULL),
+                    .put("warmth", item.warmth?.name ?: JSONObject.NULL)
+                    .put("sample", item.sample),
             )
         }
         dataFile.writeText(array.toString(2))
@@ -241,6 +261,7 @@ class ClosetRepository(context: Context) {
                         (0 until a.length()).mapNotNull { j -> Occasion.entries.firstOrNull { it.name == a.getString(j) } }.toSet()
                     }.orEmpty(),
                     warmth = Warmth.entries.firstOrNull { !o.isNull("warmth") && it.name == o.optString("warmth") },
+                    sample = o.optBoolean("sample", false),
                 )
             }
         } catch (e: Exception) {

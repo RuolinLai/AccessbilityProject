@@ -35,6 +35,10 @@ data class AppSettings(
     val colorVision: ColorVision = ColorVision.TYPICAL,
     /** A short buzz when the color being looked at gets a new name. */
     val vibrate: Boolean = true,
+    /** True once the welcome tour has been finished or skipped, so it only shows on the first start. */
+    val tourSeen: Boolean = false,
+    /** True to read each step of the welcome tour out loud (turned off with the speaker button in the tour). */
+    val tourVoice: Boolean = true,
 )
 
 const val DEFAULT_SPLASH_DIFFERENCE = 30
@@ -55,6 +59,8 @@ class SettingsStore(context: Context) {
             .coerceIn(MIN_SPLASH_DIFFERENCE, MAX_SPLASH_DIFFERENCE),
         colorVision = enumOrDefault(prefs.getString("colorVision", null), ColorVision.TYPICAL),
         vibrate = prefs.getBoolean("vibrate", true),
+        tourSeen = prefs.getBoolean("tourSeen", false),
+        tourVoice = prefs.getBoolean("tourVoice", true),
     )
 
     fun save(settings: AppSettings) {
@@ -67,6 +73,8 @@ class SettingsStore(context: Context) {
             .putInt("splashDifference", settings.splashDifference)
             .putString("colorVision", settings.colorVision.name)
             .putBoolean("vibrate", settings.vibrate)
+            .putBoolean("tourSeen", settings.tourSeen)
+            .putBoolean("tourVoice", settings.tourVoice)
             .apply()
     }
 

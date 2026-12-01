@@ -24,7 +24,8 @@ import com.emma_zara.accessbilityproject.ui.theme.LocalMotion
 /** The pages inside the Closet tab. */
 sealed interface ClosetPage {
     data object List : ClosetPage
-    data object Add : ClosetPage
+    /** Add clothes; with [sample] it starts with the sample photo already in (for the welcome tour). */
+    data class Add(val sample: Boolean = false) : ClosetPage
     /** The shopping check, started with [shared] if something was shared from another app. */
     data class Shop(val shared: SharedItem? = null) : ClosetPage
     data object WishList : ClosetPage
@@ -39,9 +40,16 @@ sealed interface ClosetPage {
  *
  * [incoming] is something shared from another app (like a product link): it opens the shopping check,
  * then [onIncomingHandled] is called so it isn't opened twice.
+ *
+ * [tourPage] is set by the welcome tour to show a certain page (on top of the list).
  */
 @Composable
-fun ClosetTab(repo: ClosetRepository, incoming: SharedItem? = null, onIncomingHandled: () -> Unit = {}) {
+fun ClosetTab(
+    repo: ClosetRepository,
+    incoming: SharedItem? = null,
+    onIncomingHandled: () -> Unit = {},
+    tourPage: ClosetPage? = null,
+) {
     val stack = remember { mutableStateListOf<ClosetPage>(ClosetPage.List) }
     var forward by remember { mutableStateOf(true) }   // which way the pages slide
     val motion = LocalMotion.current
@@ -65,6 +73,14 @@ fun ClosetTab(repo: ClosetRepository, incoming: SharedItem? = null, onIncomingHa
     }
 
     BackHandler(enabled = stack.size > 1) { back() }
+
+    LaunchedEffect(tourPage) {
+        if (tourPage == null) return@LaunchedEffect
+        forward = tourPage != ClosetPage.List
+        stack.clear()
+        stack.add(ClosetPage.List)
+        if (tourPage != ClosetPage.List) stack.add(tourPage)
+    }
 
     LaunchedEffect(incoming) {
         if (incoming != null) {
@@ -92,7 +108,7 @@ fun ClosetTab(repo: ClosetRepository, incoming: SharedItem? = null, onIncomingHa
     when (page) {
         ClosetPage.List -> ClosetListScreen(
             repo = repo,
-            onAdd = { open(ClosetPage.Add) },
+            onAdd = { open(ClosetPage.Add()) },
             onOpen = { open(ClosetPage.Detail(it)) },
             onOutfits = { open(ClosetPage.Outfits(null)) },
             onShop = { open(ClosetPage.Shop()) },
@@ -106,10 +122,11 @@ fun ClosetTab(repo: ClosetRepository, incoming: SharedItem? = null, onIncomingHa
             onShop = { open(ClosetPage.Shop()) },
         )
 
-        ClosetPage.Add, is ClosetPage.Shop -> AddItemScreen(
+        is ClosetPage.Add, is ClosetPage.Shop -> AddItemScreen(
             repo = repo,
             shopping = page is ClosetPage.Shop,
             shared = (page as? ClosetPage.Shop)?.shared,
+            startWithSample = (page as? ClosetPage.Add)?.sample == true,
             onBack = ::back,
             onSaved = { id ->
                 back()                          // close the "Add" page...

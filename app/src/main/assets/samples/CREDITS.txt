@@ -1,0 +1,9 @@
+Sample clothing photos, free to use under the Unsplash License (https://unsplash.com/license).
+
+white_tshirt.jpg   https://unsplash.com/photos/8ACmRoleM24
+brown_sweater.jpg  https://unsplash.com/photos/g3AwbdZut70
+jeans.jpg          https://unsplash.com/photos/wNP79A-_bRY
+green_dress.jpg    https://unsplash.com/photos/VyI0GBHSsJ8
+brown_shoes.jpg    https://unsplash.com/photos/eddtBBbaw0Y
+brown_bag.jpg      https://unsplash.com/photos/zxPo13geJ5U
+striped_shirt.jpg  https://unsplash.com/photos/LLHs1CN-5UU  (used in the welcome tour's "add clothes" demo)

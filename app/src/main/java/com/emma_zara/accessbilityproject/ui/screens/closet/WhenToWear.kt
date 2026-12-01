@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.emma_zara.accessbilityproject.closet.Occasion
 import com.emma_zara.accessbilityproject.closet.Warmth
@@ -21,9 +22,10 @@ fun WhenToWearCard(
     occasions: Set<Occasion>,
     warmth: Warmth?,
     title: String = "When to wear it",
+    modifier: Modifier = Modifier,
     onChange: (Set<Occasion>, Warmth?) -> Unit,
 ) {
-    SectionCard(title = title) {
+    SectionCard(modifier, title = title) {
         AText(
             "Helps the Outfits tab suggest it at the right time. Leave it all off if it's fine for anything.",
             style = MaterialTheme.typography.bodyMedium,

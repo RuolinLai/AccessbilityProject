@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -68,6 +69,7 @@ import com.emma_zara.accessbilityproject.ui.components.ExpandableCard
 import com.emma_zara.accessbilityproject.ui.components.ScreenTitle
 import com.emma_zara.accessbilityproject.ui.components.SectionCard
 import com.emma_zara.accessbilityproject.ui.components.popIn
+import com.emma_zara.accessbilityproject.ui.components.tourTarget
 import com.emma_zara.accessbilityproject.ui.components.rememberSpeaker
 import com.emma_zara.accessbilityproject.ui.screens.closet.OutfitCard
 import com.emma_zara.accessbilityproject.ui.screens.closet.SuggestFromChips
@@ -104,6 +106,11 @@ private fun Weather.icon() = when {
  * Outfit recommendations for where you're going (school, formal, sport) and today's weather.
  * The weather comes from Open-Meteo for a place the user chooses (their location or a city).
  */
+/** Names for the parts of this screen that the welcome tour lights up. */
+const val TOUR_OUTFITS_WEATHER = "outfits.weather"
+const val TOUR_OUTFITS_OCCASION = "outfits.occasion"
+const val TOUR_OUTFITS_IDEAS = "outfits.ideas"
+
 @Composable
 fun RecommendScreen(closet: ClosetRepository, weatherRepo: WeatherRepository, onGoToCloset: () -> Unit) {
     var occasion by rememberSaveable { mutableStateOf<Occasion?>(null) }
@@ -118,22 +125,27 @@ fun RecommendScreen(closet: ClosetRepository, weatherRepo: WeatherRepository, on
         recommendOutfits(closet.items, closet.suggestFrom, occasion, weather)
     }
 
+    val scroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(bottom = LocalBottomBarSpace.current)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenTitle("Outfits for today")
 
-        WeatherCard(weatherRepo, useWeather) { useWeather = it }
+        Box(Modifier.tourTarget(TOUR_OUTFITS_WEATHER, scroll)) {
+            WeatherCard(weatherRepo, useWeather) { useWeather = it }
+        }
 
-        OccasionPicker(occasion) { occasion = it }
+        Box(Modifier.tourTarget(TOUR_OUTFITS_OCCASION, scroll)) {
+            OccasionPicker(occasion) { occasion = it }
+        }
 
         if (closet.items.isEmpty()) {
-            SectionCard(title = "Your closet is empty") {
+            SectionCard(Modifier.tourTarget(TOUR_OUTFITS_IDEAS, scroll), title = "Your closet is empty") {
                 AText("Add some clothes to your closet first, then come back for outfit ideas.", style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = onGoToCloset, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { AText("Go to my closet") }
             }
@@ -186,7 +198,7 @@ fun RecommendScreen(closet: ClosetRepository, weatherRepo: WeatherRepository, on
                     closet,
                     outfit,
                     title = "Outfit ${i + 1}",
-                    modifier = Modifier.popIn(i),
+                    modifier = Modifier.popIn(i).then(if (i == 0) Modifier.tourTarget(TOUR_OUTFITS_IDEAS, scroll) else Modifier),
                     extraReasons = outfit.fitReasons(occasion, weather),
                 )
             }

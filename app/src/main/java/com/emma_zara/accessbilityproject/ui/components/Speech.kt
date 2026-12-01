@@ -45,6 +45,12 @@ class Speaker(private val context: Context) {
         waiting = null
     }
 
+    /** Stops reading right away (and forgets anything still waiting to be read). */
+    fun stop() {
+        waiting = null
+        tts?.stop()
+    }
+
     fun shutdown() {
         tts?.shutdown()
         tts = null

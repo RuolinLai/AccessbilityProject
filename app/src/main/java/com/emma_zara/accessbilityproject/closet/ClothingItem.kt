@@ -50,6 +50,8 @@ data class ClothingItem(
     val occasions: Set<Occasion> = emptySet(),
     /** What weather it's for, or null if it's fine in any weather. */
     val warmth: Warmth? = null,
+    /** True for the sample clothes that come with the app (see Samples). */
+    val sample: Boolean = false,
 )
 
 /** Where you're going, for outfit recommendations. */

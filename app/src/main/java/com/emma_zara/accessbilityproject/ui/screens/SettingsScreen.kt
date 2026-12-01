@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,7 +62,7 @@ private const val MIN_SCALE = 0.8f
 private const val MAX_SCALE = 2f
 
 @Composable
-fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onShowTour: () -> Unit = {}) {
     fun setScale(s: Float) {
         // Round to steps of 10% so the number is easy to read
         val rounded = ((s * 10).roundToInt() / 10f).coerceIn(MIN_SCALE, MAX_SCALE)
@@ -77,6 +78,10 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ScreenTitle("Settings", "Make the app easier to see and read.")
+
+        OutlinedButton(onClick = onShowTour, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            AText("Show the welcome tour again")
+        }
 
         // Live preview: changes as soon as a setting is changed
         SectionCard(title = "Preview") {

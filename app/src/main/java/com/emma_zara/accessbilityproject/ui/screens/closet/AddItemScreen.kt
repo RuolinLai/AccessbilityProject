@@ -77,6 +77,8 @@ import com.emma_zara.accessbilityproject.closet.ClosetRepository
 import com.emma_zara.accessbilityproject.closet.BackgroundRemover
 import com.emma_zara.accessbilityproject.closet.ClothingItem
 import com.emma_zara.accessbilityproject.closet.ItemScanner
+import com.emma_zara.accessbilityproject.closet.Samples
+import com.emma_zara.accessbilityproject.ui.components.tourTarget
 import com.emma_zara.accessbilityproject.closet.Pattern
 import com.emma_zara.accessbilityproject.closet.findMatches
 import com.emma_zara.accessbilityproject.closet.suggestOutfits
@@ -93,6 +95,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** Names for the parts of this screen that the welcome tour lights up. */
+const val TOUR_ADD_PHOTO = "add.photo"
+const val TOUR_ADD_COLOR = "add.color"
+const val TOUR_ADD_CATEGORY = "add.category"
+const val TOUR_ADD_PATTERN = "add.pattern"
+const val TOUR_ADD_WHEN = "add.when"
+const val TOUR_ADD_SAVE = "add.save"
+
 /**
  * Add a piece of clothing: take or choose a photo, and the app finds the item's color (and, if it can,
  * its category) by itself. The color is always shown as a name, so you don't need to see colors to use it.
@@ -101,6 +111,7 @@ import java.io.File
  * what it goes with in your closet before you buy it. It is only saved if you choose to.
  *
  * The photo can also come from a shopping website link (pasted here, or [shared] from another app).
+ * With [startWithSample] = true it opens with the sample photo already in (used by the welcome tour).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,6 +121,7 @@ fun AddItemScreen(
     onSaved: (String) -> Unit,
     shopping: Boolean = false,
     shared: SharedItem? = null,
+    startWithSample: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -267,6 +279,10 @@ fun AddItemScreen(
         onError = { error = "$it Try taking a photo instead." },
     )
 
+    fun useSample() = scanPhoto({ Samples.demoPhoto(context) })
+
+    LaunchedEffect(startWithSample) { if (startWithSample) useSample() }
+
     // Something shared from another app (a product link or a picture): use it right away
     LaunchedEffect(shared) {
         when (shared) {
@@ -284,10 +300,11 @@ fun AddItemScreen(
         return
     }
 
+    val scroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(bottom = LocalBottomBarSpace.current)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -337,6 +354,12 @@ fun AddItemScreen(
                         Spacer(Modifier.width(8.dp))
                         AText("Choose from gallery")
                     }
+                    if (!shopping) {
+                        // A ready-made photo, to see how it works without taking one
+                        TextButton(onClick = ::useSample, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            AText("Try it with a sample photo")
+                        }
+                    }
                 }
                 LinkCard(
                     text = linkText,
@@ -355,7 +378,7 @@ fun AddItemScreen(
             }
 
             else -> {
-                SectionCard(title = "Photo") {
+                SectionCard(Modifier.tourTarget(TOUR_ADD_PHOTO, scroll), title = "Photo") {
                     TappablePhoto(
                         bitmap = currentPhoto,
                         tap = tapPoint,
@@ -383,7 +406,7 @@ fun AddItemScreen(
                     }
                 }
 
-                SectionCard(title = "Color") {
+                SectionCard(Modifier.tourTarget(TOUR_ADD_COLOR, scroll), title = "Color") {
                     val colorName = color?.let { ColorNames.nearest(it).name } ?: "unknown"
                     // Read out loud by screen readers whenever the color changes
                     AText(
@@ -456,7 +479,7 @@ fun AddItemScreen(
                 }
                 color?.let { ColorHeroCard(analyzeColor(it), showDescription = false) }
 
-                SectionCard(title = "Category") {
+                SectionCard(Modifier.tourTarget(TOUR_ADD_CATEGORY, scroll), title = "Category") {
                     AText(
                         guessedCategory?.let { "This looks like ${it.label.lowercase()}. Change it if that's wrong." }
                             ?: "Choose what kind of item this is.",
@@ -468,7 +491,7 @@ fun AddItemScreen(
                     }
                 }
 
-                SectionCard(title = "Pattern") {
+                SectionCard(Modifier.tourTarget(TOUR_ADD_PATTERN, scroll), title = "Pattern") {
                     AText(
                         if (patternName != null) {
                             "Pattern: $patternName."
@@ -497,7 +520,10 @@ fun AddItemScreen(
                     )
                     ShoppingResults(repo, newItem, currentPhoto)
                 }
-                WhenToWearCard(occasions, warmth, title = "When to wear it (optional)") { o, w ->
+                WhenToWearCard(
+                    occasions, warmth, title = "When to wear it (optional)",
+                    modifier = Modifier.tourTarget(TOUR_ADD_WHEN, scroll),
+                ) { o, w ->
                     occasions = o
                     warmth = w
                 }
@@ -523,7 +549,7 @@ fun AddItemScreen(
                         onSaved(item.id)
                     },
                     enabled = ready,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).tourTarget(TOUR_ADD_SAVE, scroll),
                 ) {
                     AText(
                         when {

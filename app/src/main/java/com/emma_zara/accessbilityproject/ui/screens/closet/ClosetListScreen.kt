@@ -29,7 +29,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -64,9 +67,16 @@ import com.emma_zara.accessbilityproject.ui.components.ScreenTitle
 import com.emma_zara.accessbilityproject.ui.components.SectionCard
 import com.emma_zara.accessbilityproject.ui.components.SwingingHanger
 import com.emma_zara.accessbilityproject.ui.components.popIn
+import com.emma_zara.accessbilityproject.ui.components.tourTarget
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import com.emma_zara.accessbilityproject.ui.theme.LocalMotion
 import com.emma_zara.accessbilityproject.ui.components.toComposeColor
 import com.emma_zara.accessbilityproject.ui.theme.LocalHighContrast
+
+/** Names for the parts of this screen that the welcome tour lights up. */
+const val TOUR_CLOSET_ADD = "closet.add"
+const val TOUR_CLOSET_TOOLS = "closet.tools"
+const val TOUR_CLOSET_ITEM = "closet.item"
 
 @Composable
 fun ClosetListScreen(
@@ -88,10 +98,12 @@ fun ClosetListScreen(
     val bottomSpace = LocalBottomBarSpace.current
     val glass = LocalGlass.current
 
+    val grid = rememberLazyStaggeredGridState()
     Box(Modifier.fillMaxSize()) {
         // Like a Pinterest board: each card sits right under the one above it in its column,
         // so cards of different heights don't leave gaps
         LazyVerticalStaggeredGrid(
+            state = grid,
             columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp + bottomSpace),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,6 +112,10 @@ fun ClosetListScreen(
         ) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 ScreenTitle("My closet", if (items.size == 1) "1 item" else "${items.size} items")
+            }
+
+            if (repo.hasSamples) {
+                item(span = StaggeredGridItemSpan.FullLine) { SamplesBanner(onRemove = repo::removeSamples) }
             }
 
             if (repo.wishList.isNotEmpty()) {
@@ -112,7 +128,7 @@ fun ClosetListScreen(
 
             if (items.isNotEmpty()) {
                 item(span = StaggeredGridItemSpan.FullLine) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.tourTarget(TOUR_CLOSET_TOOLS, grid), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         FilledTonalButton(onClick = onOutfits, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                             AText("Outfit ideas", textAlign = TextAlign.Center)
                         }
@@ -149,7 +165,7 @@ fun ClosetListScreen(
             }
 
             when {
-                items.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) { EmptyCloset(onAdd) }
+                items.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) { EmptyCloset(onAdd, Modifier.tourTarget(TOUR_CLOSET_ADD, grid)) }
                 shown.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) {
                     SectionCard {
                         AText("No ${filterLabel?.lowercase()} yet.", style = MaterialTheme.typography.bodyLarge)
@@ -158,7 +174,8 @@ fun ClosetListScreen(
                 else -> itemsIndexed(shown, key = { _, it -> it.id }) { index, item ->
                     // Cards pop in one by one, and glide to their new place when you change the filter
                     val move = if (motion) Modifier.animateItem() else Modifier
-                    ItemCard(repo, item, move.popIn(index)) { onOpen(item.id) }
+                    val tour = if (index == 0) Modifier.tourTarget(TOUR_CLOSET_ITEM, grid) else Modifier
+                    ItemCard(repo, item, move.popIn(index).then(tour)) { onOpen(item.id) }
                 }
             }
         }
@@ -174,9 +191,47 @@ fun ClosetListScreen(
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
                     .padding(bottom = bottomSpace)
+                    .tourTarget(TOUR_CLOSET_ADD)
                     .then(if (glass) Modifier.border(1.dp, GlassEdge, RoundedCornerShape(16.dp)) else Modifier),
             )
         }
+    }
+}
+
+/** Says the sample clothes are just for trying the app, with a button to remove them all. */
+@Composable
+private fun SamplesBanner(onRemove: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = if (LocalHighContrast.current) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            AText(
+                "Some sample clothes are here so you can try out matching and outfit ideas. " +
+                    "Add your own any time, and remove the samples when you're ready.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            TextButton(onClick = { confirm = true }, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
+                AText("Remove samples")
+            }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { AText("Remove the sample clothes?") },
+            text = { AText("Only the samples are removed. Clothes you added yourself stay.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    onRemove()
+                }) { AText("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { AText("Cancel") } },
+        )
     }
 }
 
@@ -195,8 +250,8 @@ private fun ChipRow(label: String, chips: @Composable () -> Unit) {
 }
 
 @Composable
-private fun EmptyCloset(onAdd: () -> Unit) {
-    SectionCard {
+private fun EmptyCloset(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    SectionCard(modifier) {
         SwingingHanger(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp))
         AText(
             "Your closet is empty",

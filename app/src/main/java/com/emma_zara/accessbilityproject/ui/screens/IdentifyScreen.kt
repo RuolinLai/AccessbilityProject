@@ -55,6 +55,7 @@ import com.emma_zara.accessbilityproject.closet.Photos
 import com.emma_zara.accessbilityproject.color.ColorNames
 import com.emma_zara.accessbilityproject.color.dominantColors
 import com.emma_zara.accessbilityproject.ui.components.TappablePhoto
+import com.emma_zara.accessbilityproject.ui.components.tourTarget
 import com.emma_zara.accessbilityproject.ui.components.colorAtFraction
 import com.emma_zara.accessbilityproject.ui.components.rememberPhotoPicker
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,11 @@ data class PickedPhoto(val bitmap: Bitmap, val tap: Offset?, val colors: List<Rg
  * The camera only runs while [cameraOn] is true, so it isn't on all the time.
  * Instead of the camera, a [photo] from the gallery can be used: tap anywhere on it to read that color.
  */
+/** Names for the parts of this screen that the welcome tour lights up. */
+const val TOUR_IDENTIFY_CAMERA = "identify.camera"
+const val TOUR_IDENTIFY_RESULT = "identify.result"
+const val TOUR_IDENTIFY_MATCHING = "identify.matching"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IdentifyScreen(
@@ -181,10 +187,11 @@ fun IdentifyScreen(
         if (hasPermission) onCameraOnChange(true) else permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
+    val scroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(bottom = LocalBottomBarSpace.current)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -198,6 +205,8 @@ fun IdentifyScreen(
             SectionCard { AText(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error) }
         }
 
+        // One box around the camera / photo area so the welcome tour can light it up
+        Column(Modifier.tourTarget(TOUR_IDENTIFY_CAMERA, scroll), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when {
             photoLoading -> Column(
                 Modifier.fillMaxWidth().padding(48.dp),
@@ -255,11 +264,6 @@ fun IdentifyScreen(
             }
 
             !cameraOn || !hasPermission -> SectionCard(title = "Camera is off") {
-                AText(
-                    "Turn on the camera and point the circle at something to hear and read its color. " +
-                        "Nothing is saved or sent anywhere.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
                 if (permissionDenied) {
                     AText(
                         "The camera permission is needed. If no question pops up, allow it in your phone's " +
@@ -308,12 +312,15 @@ fun IdentifyScreen(
                 }
             }
         }
+        }
 
         // When frozen, screen readers announce the result
         Box(
-            Modifier.semantics {
-                if (frozen || photo != null) liveRegion = LiveRegionMode.Polite
-            },
+            Modifier
+                .tourTarget(TOUR_IDENTIFY_RESULT, scroll)
+                .semantics {
+                    if (frozen || photo != null) liveRegion = LiveRegionMode.Polite
+                },
         ) {
             ColorHeroCard(analysis)
         }
@@ -324,7 +331,7 @@ fun IdentifyScreen(
             AText("Adjust on the color wheel")
         }
 
-        MatchingColorsCard(analysis, onColorClick = {
+        MatchingColorsCard(analysis, Modifier.tourTarget(TOUR_IDENTIFY_MATCHING, scroll), onColorClick = {
             frozen = true
             if (photo != null) onPhotoChange(photo.copy(tap = null))   // the color isn't from the photo anymore
             onColorChange(it)
