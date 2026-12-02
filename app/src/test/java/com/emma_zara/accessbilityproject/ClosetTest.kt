@@ -78,4 +78,12 @@ class ClosetTest {
         assertNull(categoryForLabel("Dog"))
         assertNull(categoryForLabel("Toppings")) // whole words only, not "top"
     }
+
+    @Test
+    fun colorGrouping() {
+        val red = RgbColor(255, 0, 0)
+        assertEquals("Red", com.emma_zara.accessbilityproject.ui.screens.closet.colorGroup(red))
+        val blue = RgbColor(0, 0, 255)
+        assertEquals("Blue", com.emma_zara.accessbilityproject.ui.screens.closet.colorGroup(blue))
+    }
 }

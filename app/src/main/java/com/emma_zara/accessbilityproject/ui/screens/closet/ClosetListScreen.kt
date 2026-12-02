@@ -62,6 +62,7 @@ import com.emma_zara.accessbilityproject.closet.ClosetRepository
 import com.emma_zara.accessbilityproject.closet.ClothingItem
 import com.emma_zara.accessbilityproject.closet.summary
 import com.emma_zara.accessbilityproject.color.ColorNames
+import com.emma_zara.accessbilityproject.color.toHsv
 import com.emma_zara.accessbilityproject.ui.components.AText
 import com.emma_zara.accessbilityproject.ui.components.ScreenTitle
 import com.emma_zara.accessbilityproject.ui.components.SectionCard
@@ -69,9 +70,67 @@ import com.emma_zara.accessbilityproject.ui.components.SwingingHanger
 import com.emma_zara.accessbilityproject.ui.components.popIn
 import com.emma_zara.accessbilityproject.ui.components.tourTarget
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import com.emma_zara.accessbilityproject.color.RgbColor
 import com.emma_zara.accessbilityproject.ui.theme.LocalMotion
 import com.emma_zara.accessbilityproject.ui.components.toComposeColor
 import com.emma_zara.accessbilityproject.ui.theme.LocalHighContrast
+enum class SortOrder(val label: String) {
+    NEWEST("Newest"),
+    COLOR("Color"),
+    NAME("Name")
+}
+
+val ClosetColorGroups = listOf(
+    "Red",
+    "Orange",
+    "Yellow",
+    "Green",
+    "Blue",
+    "Purple",
+    "Pink",
+    "Brown",
+    "Black",
+    "Gray",
+    "White",
+)
+
+fun colorGroup(color: RgbColor): String {
+    val name = ColorNames.nearest(color).name
+    return when {
+        name in listOf("Black", "Charcoal", "Dark Gray") -> "Black"
+        name in listOf("Gray", "Light Gray", "Slate", "Slate Gray") -> "Gray"
+        name in listOf("White", "Ivory", "Cream") -> "White"
+        name in listOf("Brown", "Chocolate", "Mocha", "Taupe", "Tan", "Beige", "Camel", "Khaki", "Stone") -> "Brown"
+        name in listOf("Red", "Dark Red", "Crimson", "Maroon", "Burgundy", "Rosewood") -> "Red"
+        name in listOf("Orange", "Rust", "Coral") -> "Orange"
+        name in listOf("Yellow", "Light Yellow", "Gold", "Mustard") -> "Yellow"
+        name in listOf("Green", "Dark Green", "Hunter Green", "Lime", "Mint", "Moss", "Sage", "Olive", "Olive Green") -> "Green"
+        name in listOf("Blue", "Dark Blue", "Royal Blue", "Navy", "Denim", "Sky Blue", "Light Blue", "Powder Blue", "Steel Blue", "Indigo", "Cyan", "Turquoise", "Teal") -> "Blue"
+        name in listOf("Purple", "Violet", "Plum", "Eggplant", "Dusty Purple", "Lavender", "Mauve") -> "Purple"
+        name in listOf("Pink", "Light Pink", "Hot Pink", "Magenta", "Salmon", "Peach", "Dusty Rose", "Blush") -> "Pink"
+        else -> {
+            val hsv = color.toHsv()
+            when {
+                hsv.v < 0.2f -> "Black"
+                hsv.s < 0.15f -> if (hsv.v > 0.8f) "White" else "Gray"
+                hsv.h in 345f..360f || hsv.h in 0f..15f -> "Red"
+                hsv.h in 15f..45f -> if (hsv.s < 0.4f) "Brown" else "Orange"
+                hsv.h in 45f..70f -> if (hsv.s < 0.4f) "Brown" else "Yellow"
+                hsv.h in 70f..165f -> "Green"
+                hsv.h in 165f..260f -> "Blue"
+                hsv.h in 260f..315f -> "Purple"
+                hsv.h in 315f..345f -> "Pink"
+                else -> "Brown"
+            }
+        }
+    }
+}
+
+fun ClothingItem.matchesColor(colorName: String?): Boolean {
+    if (colorName == null) return true
+    if (colorGroup(color) == colorName) return true
+    return extraColors.any { colorGroup(it) == colorName }
+}
 
 /** Names for the parts of this screen that the welcome tour lights up. */
 const val TOUR_CLOSET_ADD = "closet.add"
@@ -90,10 +149,37 @@ fun ClosetListScreen(
     val items = repo.items
     // null = show all, otherwise a built-in category's name or "own:" + the user's own type
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    var colorFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    // Add sort state
+    var sortOrder by rememberSaveable { mutableStateOf(SortOrder.COLOR)}
     fun ClothingItem.filterKey() = typeName?.let { "own:$it" } ?: category.name
+    // Filter items first
+    val filtered = items.filter { item ->
+        val matchesCategory = filter == null || item.filterKey() == filter
+        val matchesColor = colorFilter == null || item.matchesColor(colorFilter)
+        matchesCategory && matchesColor
+    }
+
+    // Sort items based on the selected sortOrder
     // Newest first
-    val shown = items.filter { filter == null || it.filterKey() == filter }.sortedByDescending { it.addedAt }
+    val shown = when (sortOrder) {
+        SortOrder.NEWEST -> filtered.sortedByDescending { it.addedAt }
+        SortOrder.COLOR -> filtered.sortedWith(
+            compareBy<ClothingItem> {it.color.toHsv().h}
+                .thenBy {it.color.toHsv().s}
+                .thenBy { it.color.toHsv().v}
+        )
+        SortOrder.NAME -> filtered.sortedBy {it.name.lowercase()}
+    }
+//    val shown = items.filter { filter == null || it.filterKey() == filter }.sortedByDescending { it.addedAt }
     val filterLabel = filter?.let { f -> Category.entries.firstOrNull { it.name == f }?.label ?: f.removePrefix("own:") }
+    val filterDesc = buildString {
+        if (colorFilter != null) append(colorFilter!!.lowercase())
+        if (filterLabel != null) {
+            if (isNotEmpty()) append(" ")
+            append(filterLabel.lowercase())
+        }
+    }
     val motion = LocalMotion.current
     val bottomSpace = LocalBottomBarSpace.current
     val glass = LocalGlass.current
@@ -137,6 +223,37 @@ fun ClosetListScreen(
                         }
                     }
                 }
+                // Add Sort By Row
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    ChipRow("Sort by") {
+                        SortOrder.entries.forEach { order ->
+                            FilterChip(
+                                selected = sortOrder == order,
+                                onClick = { sortOrder = order },
+                                label = { AText(order.label) },
+                            )
+                        }
+                    }
+                }
+                // Color Filter Row
+                item(span = StaggeredGridItemSpan.FullLine) {
+                    ChipRow("Color") {
+                        FilterChip(
+                            selected = colorFilter == null,
+                            onClick = { colorFilter = null },
+                            label = { AText("All colors") },
+                        )
+                        ClosetColorGroups.forEach { colorName ->
+                            val count = items.count { it.matchesColor(colorName) }
+                            FilterChip(
+                                selected = colorFilter == colorName,
+                                onClick = { colorFilter = if (colorFilter == colorName) null else colorName },
+                                label = { AText("$colorName ($count)") },
+                            )
+                        }
+                    }
+                }
+                // Category Filter Row
                 item(span = StaggeredGridItemSpan.FullLine) {
                     ChipRow("Show") {
                         FilterChip(
@@ -168,7 +285,7 @@ fun ClosetListScreen(
                 items.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) { EmptyCloset(onAdd, Modifier.tourTarget(TOUR_CLOSET_ADD, grid)) }
                 shown.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) {
                     SectionCard {
-                        AText("No ${filterLabel?.lowercase()} yet.", style = MaterialTheme.typography.bodyLarge)
+                        AText("No ${if (filterDesc.isNotEmpty()) filterDesc else "matching"} items found.", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 else -> itemsIndexed(shown, key = { _, it -> it.id }) { index, item ->
