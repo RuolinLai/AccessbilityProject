@@ -9,7 +9,8 @@ import kotlin.math.sin
  * Guesses the pattern on a piece of clothing by looking at its "edges"
  * (places where the brightness changes sharply):
  * - almost no edges           -> plain
- * - edges all facing one way  -> stripes
+ * - edges all facing one way, many of them close together -> stripes
+ *   (a few lines facing one way are folds, pleats or seams on a plain piece)
  * - edges facing two ways at a right angle (like a grid) -> checks / plaid
  * - edges facing every way    -> a print (dots, flowers, logos...)
  *
@@ -47,6 +48,7 @@ fun detectPattern(pixels: IntArray, width: Int, height: Int, mask: BooleanArray?
     var sumCos = 0.0
     var sumSin = 0.0
     var sumStrength = 0.0
+    val isEdge = BooleanArray(n)
     for (y in 2 until height - 2) {
         for (x in 2 until width - 2) {
             if (!deepInside(x, y)) continue
@@ -57,6 +59,7 @@ fun detectPattern(pixels: IntArray, width: Int, height: Int, mask: BooleanArray?
             val strength = hypot(gx, gy).toDouble()
             if (strength < EDGE_STRENGTH) continue   // soft shading from folds and light doesn't count
             edges++
+            isEdge[y * width + x] = true
             val angle = atan2(gy, gx).toDouble()     // -180..180 degrees, but 10 and 190 are the same line
             sumCos += strength * cos(2 * angle)
             sumSin += strength * sin(2 * angle)
@@ -70,7 +73,19 @@ fun detectPattern(pixels: IntArray, width: Int, height: Int, mask: BooleanArray?
 
     // 1.0 = every edge faces the same way, 0.0 = all directions equally
     val sameWay = hypot(sumCos, sumSin) / sumStrength
-    if (sameWay > 0.5) return Pattern.STRIPES
+    if (sameWay > 0.5) {
+        // Real stripes repeat: crossing the piece you meet a new edge every few pixels.
+        // Pleats, folds and seams also face one way, but there are only a few of them.
+        var rowCrossings = 0
+        var columnCrossings = 0
+        for (y in 1 until height) for (x in 1 until width) {
+            val i = y * width + x
+            if (isEdge[i] && !isEdge[i - 1]) rowCrossings++
+            if (isEdge[i] && !isEdge[i - width]) columnCrossings++
+        }
+        val perHundred = 100.0 * maxOf(rowCrossings, columnCrossings) / area
+        return if (perHundred >= STRIPE_CROSSINGS) Pattern.STRIPES else Pattern.SOLID
+    }
 
     // Look for two main directions at a right angle (75..105 degrees apart)
     val smooth = DoubleArray(12) { i -> directions[(i + 11) % 12] + directions[i] + directions[(i + 1) % 12] }
@@ -85,3 +100,9 @@ fun detectPattern(pixels: IntArray, width: Int, height: Int, mask: BooleanArray?
 
 /** How sharp a brightness change must be to count as an edge (Sobel scale; about a 20/255 step). */
 private const val EDGE_STRENGTH = 80.0
+
+/**
+ * How many stripe edges, per 100 pixels of the item, there must be to call it stripes.
+ * Measured on the 256 px photo: striped shirt about 21, pleated or folded plain clothes 3 to 6.
+ */
+private const val STRIPE_CROSSINGS = 8.0
