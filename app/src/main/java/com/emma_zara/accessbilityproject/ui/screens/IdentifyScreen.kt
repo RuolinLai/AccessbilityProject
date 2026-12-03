@@ -196,10 +196,7 @@ fun IdentifyScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ScreenTitle(
-            "Identify a color",
-            if (photo != null) "Tap anywhere on the photo." else "Point the circle at something, or choose a photo.",
-        )
+        ScreenTitle("Identify a color")
 
         photoError?.let {
             SectionCard { AText(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error) }
@@ -230,11 +227,6 @@ fun IdentifyScreen(
                         onPhotoChange(photo.copy(tap = point))
                         onColorChange(picked)
                     },
-                )
-                AText(
-                    "Tap a spot on the photo to read the color right there. Or choose one of the main colors:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     photo.colors.forEach { c ->

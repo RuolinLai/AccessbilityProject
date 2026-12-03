@@ -263,14 +263,6 @@ private fun OccasionPicker(selected: Occasion?, onSelect: (Occasion?) -> Unit) {
             val left = (perRow - choices.size % perRow) % perRow
             repeat(left) { Spacer(Modifier.weight(1f)) }
         }
-        selected?.let {
-            AText(
-                it.tip,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
     }
 }
 
@@ -310,12 +302,11 @@ private fun WeatherCard(repo: WeatherRepository, useWeather: Boolean, onUseWeath
                 .toggleable(value = useWeather, role = Role.Switch, onValueChange = onUseWeatherChange),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                AText("Today's weather", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                if (!useWeather) {
-                    AText("Off: outfits are for any weather", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            AText(
+                "Today's weather",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
             Spacer(Modifier.width(12.dp))
             Switch(checked = useWeather, onCheckedChange = null)
         }
@@ -465,11 +456,6 @@ private fun PlaceChooser(repo: WeatherRepository, canCancel: Boolean, onDone: ()
             modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         ) { AText("Search a city", textAlign = TextAlign.Center) }
     }
-    AText(
-        "Only a rough location (about 1 km) is sent to Open-Meteo, a free weather service.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 
     if (searching) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

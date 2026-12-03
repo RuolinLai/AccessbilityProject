@@ -334,16 +334,13 @@ fun AddItemScreen(
 
             currentPhoto == null -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SectionCard(title = if (shopping) "Thinking of buying something?" else "Step 1: Add a photo") {
-                    AText(
-                        if (shopping) {
-                            "Take a photo of it in the store. The app reads its color and pattern and shows " +
-                                "what it goes with in your closet. Nothing is saved unless you choose to."
-                        } else {
+                    if (!shopping) {
+                        AText(
                             "Lay the item flat or hang it up, on a plain background, in good light. " +
-                                "Try to fill the photo with the item."
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                                "Try to fill the photo with the item.",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                     Button(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                         Icon(painterResource(R.drawable.ic_camera), contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -388,11 +385,6 @@ fun AddItemScreen(
                             color = picked
                         },
                     )
-                    AText(
-                        "Optional: tap a spot on the item to read the color right there.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     link?.let { url ->
                         AText(
                             "From ${Uri.parse(url).host?.removePrefix("www.") ?: "a website"}",
@@ -422,13 +414,6 @@ fun AddItemScreen(
                         color = if (foundItem) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    if (detectedColors.size > 1) {
-                        AText(
-                            "All colors on the item, most common first. Choose another if it has several colors:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -442,12 +427,7 @@ fun AddItemScreen(
                     }
                     val others = detectedColors.filter { it != color }
                     if (others.isNotEmpty()) {
-                        AText(
-                            "Other colors on it: turn on the ones that are really part of the item (like stripes " +
-                                "or a print), and off for the background or shadows. They're checked when matching.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        AText("Other colors on it", style = MaterialTheme.typography.titleMedium)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -601,12 +581,6 @@ private fun BackgroundRemoverStatus() {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        AText(
-            "It cuts the clothes out of the photo so the background's color isn't counted. " +
-                "Until it's ready, the app reads the color from the middle of the photo.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         when (status) {
             is BackgroundRemover.Status.Downloading -> {
                 val percent = status.percent
@@ -643,14 +617,7 @@ private fun ShoppingResults(repo: ClosetRepository, newItem: ClothingItem, photo
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         SuggestFromChips(repo, hide = newItem.category)
-        if (newItem.pattern.busy) {
-            AText(
-                "It has a pattern, so only plain pieces are counted. Two patterns together can clash.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        matches.forEach { m -> MatchRow(repo, newItem, m, reason = "${m.type.label}: ${m.type.reason}") }
+        matches.forEach { m -> MatchRow(repo, newItem, m) }
     }
 
     if (outfits.isNotEmpty()) {
@@ -672,11 +639,6 @@ private fun ShoppingResults(repo: ClosetRepository, newItem: ClothingItem, photo
 @Composable
 private fun LinkCard(text: String, onTextChange: (String) -> Unit, onGo: () -> Unit, onPaste: () -> Unit) {
     SectionCard(title = "Or use a shopping website") {
-        AText(
-            "Copy the link to the product on the website or in the shopping app, then paste it here. " +
-                "You can also press Share on a product and choose Color Closet.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,

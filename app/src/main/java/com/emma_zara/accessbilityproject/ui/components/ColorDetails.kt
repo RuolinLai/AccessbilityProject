@@ -158,18 +158,11 @@ fun MatchingColorsCard(
     onColorClick: ((RgbColor) -> Unit)? = null,
 ) {
     SectionCard(modifier, title = title) {
-        HarmonyGroup("Opposite (complementary)", "Bold contrast", listOf(analysis.complementary), onColorClick)
+        HarmonyGroup("Opposite (complementary)", listOf(analysis.complementary), onColorClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        HarmonyGroup("Neighbors (analogous)", "Calm and matching", analysis.analogous, onColorClick)
+        HarmonyGroup("Neighbors (analogous)", analysis.analogous, onColorClick)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        HarmonyGroup("Triangle (triadic)", "Playful and balanced", analysis.triadic, onColorClick)
-        if (onColorClick != null) {
-            AText(
-                "Tap a color to look at it.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        HarmonyGroup("Triangle (triadic)", analysis.triadic, onColorClick)
     }
 }
 
@@ -177,15 +170,11 @@ fun MatchingColorsCard(
 @Composable
 private fun HarmonyGroup(
     title: String,
-    hint: String,
     colors: List<RgbColor>,
     onClick: ((RgbColor) -> Unit)?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column {
-            AText(title, style = MaterialTheme.typography.titleMedium)
-            AText(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        AText(title, style = MaterialTheme.typography.titleMedium)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

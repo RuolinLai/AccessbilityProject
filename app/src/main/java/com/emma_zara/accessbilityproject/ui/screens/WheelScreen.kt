@@ -70,7 +70,7 @@ fun WheelScreen(color: RgbColor, onColorChange: (RgbColor) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ScreenTitle("Color wheel", "Tap the wheel or move the sliders.")
+        ScreenTitle("Color wheel")
 
         ColorHeroCard(analysis, showDescription = false)
 
@@ -136,10 +136,7 @@ private fun GradientSlider(
 ) {
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                AText(label, style = MaterialTheme.typography.titleMedium)
-                AText(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            AText(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             AText(valueText, style = MaterialTheme.typography.titleLarge)
         }
         Box(

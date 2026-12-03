@@ -181,11 +181,6 @@ fun ItemDetailScreen(
 
         if (mixUps.isNotEmpty()) {
             SectionCard(title = "Easy to mix up") {
-                AText(
-                    "With your color vision, these may look like the same color as ${item.name}, but they're really different:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 mixUps.forEach { other ->
                     Column {
                         ItemRow(repo, other) { onOpen(other.id) }
@@ -213,11 +208,6 @@ fun ItemDetailScreen(
             PatternChips(repo, item.pattern, item.patternName) { p, n -> repo.update(item.copy(pattern = p, patternName = n)) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             AText("When to wear it", style = MaterialTheme.typography.titleMedium)
-            AText(
-                "Helps the Outfits tab suggest it at the right time. Leave it all off if it's fine for anything.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             if (item.homeGuessed) {
                 AText(
                     "This looks like something you wear at home (from its name), so it's only paired with other " +
@@ -229,11 +219,6 @@ fun ItemDetailScreen(
             if (item.extraColors.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 AText("Other colors on it", style = MaterialTheme.typography.titleMedium)
-                AText(
-                    "These are checked too when matching. Remove one if it's really the background or a shadow.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 item.extraColors.forEach { c ->
                     val colorName = ColorNames.nearest(c).name
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -347,22 +332,13 @@ private fun ColorDisc(color: RgbColor, modifier: Modifier) {
 private fun WearItWith(repo: ClosetRepository, item: ClothingItem, matches: List<Match>, onOpen: (String) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     SectionCard(title = if (item.wished) "Would go with" else "Wear it with") {
-        AText(
-            when {
-                matches.isEmpty() -> when {
+        if (matches.isEmpty()) {
+            AText(
+                when {
                     repo.items.count { it.id != item.id } == 0 -> "Add more clothes to see what goes with this."
                     repo.suggestFrom.none { it != item.category } -> "Choose at least one category below."
-                    else -> "Nothing in your closet matches by color yet. Neutrals like white, black, gray, beige or navy go with almost anything."
-                }
-                matches.size == 1 -> "1 piece in your closet. Swipe or tap to open."
-                else -> "${matches.size} pieces in your closet. Swipe sideways to see them all."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (item.pattern.busy) {
-            AText(
-                "It has a pattern (${item.patternLabel.lowercase()}), so only plain pieces are shown. Two patterns can clash.",
+                    else -> "Nothing in your closet matches by color yet."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -450,11 +426,6 @@ private fun ShoppingColors(analysis: ColorAnalysis) {
         title = "Colors to shop for",
         summary = options.map { ColorNames.nearest(it.second).name }.distinct().joinToString(", "),
     ) {
-        AText(
-            "Opposite colors stand out, neighbors look calm, and triangle colors look playful.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             options.forEach { (kind, c) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) {}) {

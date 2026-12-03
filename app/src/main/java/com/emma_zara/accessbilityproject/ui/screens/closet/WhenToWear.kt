@@ -26,11 +26,6 @@ fun WhenToWearCard(
     onChange: (Set<Occasion>, Warmth?) -> Unit,
 ) {
     SectionCard(modifier, title = title) {
-        AText(
-            "Helps the Outfits tab suggest it at the right time. Leave it all off if it's fine for anything.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         WhenToWearChips(occasions, warmth, onChange)
     }
 }
@@ -53,9 +48,6 @@ fun WhenToWearChips(occasions: Set<Occasion>, warmth: Warmth?, onChange: (Set<Oc
             Warmth.entries.forEach { w ->
                 ChoiceChip(w.label, selected = warmth == w, description = w.description) { onChange(occasions, w) }
             }
-        }
-        warmth?.let {
-            AText(it.description + ".", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

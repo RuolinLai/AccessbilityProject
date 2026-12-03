@@ -77,7 +77,7 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ScreenTitle("Settings", "Make the app easier to see and read.")
+        ScreenTitle("Settings")
 
         OutlinedButton(onClick = onShowTour, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             AText("Show the welcome tour again")
@@ -89,11 +89,6 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                 "Navy blue goes well with white and camel.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            AText(
-                "This is how text will look everywhere in the app.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         SectionCard(title = "Theme") {
@@ -101,14 +96,6 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                 AppTheme.entries.forEach { theme ->
                     ThemeOption(theme, selected = settings.theme == theme) { onChange(settings.copy(theme = theme)) }
                 }
-            }
-            if (settings.theme == AppTheme.GLASS) {
-                AText(
-                    "The colorful background behind the glass can make colors on the screen look a little different. " +
-                        "When checking a color carefully, Light or Dark shows it most accurately.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
 
@@ -161,14 +148,7 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    AText("Bold text", style = MaterialTheme.typography.titleMedium)
-                    AText(
-                        "Thicker letters are easier to read",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                AText("Bold text", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = settings.bold, onCheckedChange = null)
             }
@@ -200,12 +180,6 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
         }
 
         SectionCard(title = "Color vision") {
-            AText(
-                "If you're color blind, choose your kind. The app then tells you when two colors " +
-                    "may look alike to you, like a red and a green shirt.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Column(Modifier.selectableGroup()) {
                 ColorVision.entries.forEach { vision ->
                     val selected = settings.colorVision == vision
@@ -223,14 +197,7 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                     ) {
                         RadioButton(selected = selected, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            AText(vision.label, style = MaterialTheme.typography.bodyLarge)
-                            AText(
-                                vision.description,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        AText(vision.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -249,15 +216,7 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    AText("Vibrate when the color changes", style = MaterialTheme.typography.titleMedium)
-                    AText(
-                        "A short buzz when the color you're pointing at or tapping gets a new name, " +
-                            "so you can feel it without looking at the screen.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                AText("Vibrate when the color changes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = settings.vibrate, onCheckedChange = null)
             }
@@ -277,15 +236,7 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    AText("Animations", style = MaterialTheme.typography.titleMedium)
-                    AText(
-                        "Paint splashes, the spinning camera ring and sliding pages. " +
-                            "Turn off if moving things bother you.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                AText("Animations", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Switch(checked = settings.animations, onCheckedChange = null)
             }
@@ -300,12 +251,6 @@ fun SettingsScreen(settings: AppSettings, onChange: (AppSettings) -> Unit, onSho
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val value = settings.splashDifference
                 AText("When to play the paint splash", style = MaterialTheme.typography.titleMedium)
-                AText(
-                    "How different a new color must be before the paint splash plays. " +
-                        "Lower numbers play it more often.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 val meaning = when {
                     value <= 15 -> "even small changes, like red to dark red"
                     value <= 40 -> "clear changes, like red to orange"
